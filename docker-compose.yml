@@ -1,0 +1,13 @@
+version: '3.9'
+
+services:
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./logs.json:/app/logs.json
+      # logs.json живёт на хосте — данные не теряются при перезапуске контейнера.
+    environment:
+      - PYTHONUNBUFFERED=1
+      # Без этого логи Flask могут появляться с задержкой.

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Log Analyzer</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f5f5f5;
+            color: #1a1a1a;
+            padding: 32px 16px;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+
+        .subtitle { color: #666; font-size: 14px; margin-bottom: 32px; }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid #e5e5e5;
+        }
+
+        .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #1a1a1a; }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            margin-bottom: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus, textarea:focus { border-color: #185FA5; }
+
+        textarea { resize: vertical; min-height: 80px; }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+        .btn-primary   { background: #185FA5; color: #fff; }
+        .btn-danger    { background: #fff; color: #dc2626; border: 1px solid #dc2626; padding: 4px 10px; font-size: 12px; }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+
+        .result { display: none; margin-top: 16px; padding: 16px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #185FA5; }
+        .result.show { display: block; }
+
+        .importance-high { color: #dc2626; font-weight: 600; }
+        .importance-mid  { color: #d97706; font-weight: 600; }
+        .importance-low  { color: #16a34a; font-weight: 600; }
+
+        .trigger-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+
+        .trigger-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .trigger-name   { font-weight: 500; }
+        .trigger-weight { color: #666; font-size: 13px; margin-left: 8px; }
+
+        .add-trigger-form { display: flex; gap: 8px; margin-top: 4px; }
+        .add-trigger-form input { margin-bottom: 0; flex: 1; }
+        .add-trigger-form input[type="number"] { width: 90px; flex: none; }
+
+        .log-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .log-item { padding: 12px 14px; background: #f8f9fa; border-radius: 8px; font-size: 13px; }
+
+        .log-top    { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .log-author { font-weight: 500; }
+        .log-date   { color: #999; font-size: 12px; }
+        .log-text   { color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .log-triggers { margin-top: 4px; }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #e0edfa;
+            color: #185FA5;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: 4px;
+        }
+
+        .empty { color: #999; font-size: 14px; text-align: center; padding: 16px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <h1>Smart Log Analyzer</h1>
+    <p class="subtitle">Анализ сообщений с нечётким поиском триггеров</p>
+
+    <div class="card">
+        <h2>Анализ сообщения</h2>
+        <input type="text" id="author" placeholder="Имя автора">
+        <textarea id="text" placeholder="Введите сообщение для анализа..."></textarea>
+        <button class="btn btn-primary" onclick="analyze()">Анализировать</button>
+        <div class="result" id="result">
+            <div style="margin-bottom: 8px;">
+                <strong>Важность:</strong> <span id="res-importance"></span>
+            </div>
+            <div style="margin-bottom: 8px;">
+                <strong>Слов:</strong> <span id="res-words"></span> |
+                <strong>Символов:</strong> <span id="res-chars"></span>
+            </div>
+            <div>
+                <strong>Триггеры:</strong> <span id="res-triggers"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Триггеры</h2>
+        <div class="trigger-list" id="trigger-list"></div>
+        <div class="add-trigger-form">
+            <input type="text" id="new-trigger-name" placeholder="Слово-триггер">
+            <input type="number" id="new-trigger-weight" placeholder="Вес" min="1" value="10">
+            <button class="btn btn-secondary" onclick="addTrigger()">+ Добавить</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Последние логи</h2>
+        <div class="log-list" id="log-list"></div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        loadTriggers();
+        loadLogs();
+    });
+
+    async function analyze() {
+        const author = document.getElementById("author").value.trim();
+        const text   = document.getElementById("text").value.trim();
+
+        if (!author || !text) {
+            alert("Заполни имя автора и текст сообщения");
+            return;
+        }
+
+        const response = await fetch("/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, author })
+        });
+
+        const data = await response.json();
+
+        const resultDiv = document.getElementById("result");
+        resultDiv.classList.add("show");
+
+        const imp = data.importance;
+        const impClass = imp === "Высокая" ? "importance-high"
+                       : imp === "Средняя" ? "importance-mid"
+                       : "importance-low";
+
+        document.getElementById("res-importance").innerHTML =
+            `<span class="${impClass}">${imp}</span>`;
+        document.getElementById("res-words").textContent = data.words;
+        document.getElementById("res-chars").textContent = data.chars;
+
+        const triggers = data.triggers;
+        document.getElementById("res-triggers").innerHTML =
+            triggers.length > 0
+                ? triggers.map(t => `<span class="tag">${t}</span>`).join("")
+                : "<span style='color:#999'>не найдены</span>";
+
+        loadLogs();
+    }
+
+    async function loadTriggers() {
+        const response = await fetch("/triggers");
+        const triggers = await response.json();
+        const list = document.getElementById("trigger-list");
+
+        if (triggers.length === 0) {
+            list.innerHTML = '<p class="empty">Триггеры не найдены</p>';
+            return;
+        }
+
+        list.innerHTML = triggers.map(t => `
+            <div class="trigger-item">
+                <div>
+                    <span class="trigger-name">${t.name}</span>
+                    <span class="trigger-weight">вес: ${t.weight}</span>
+                </div>
+                <button class="btn btn-danger" onclick="deleteTrigger('${t.name}')">
+                    удалить
+                </button>
+            </div>
+        `).join("");
+    }
+
+    async function addTrigger() {
+        const name   = document.getElementById("new-trigger-name").value.trim();
+        const weight = parseInt(document.getElementById("new-trigger-weight").value);
+
+        if (!name || !weight || weight <= 0) {
+            alert("Введи название триггера и вес больше 0");
+            return;
+        }
+
+        // Триггер — одно слово. Проверяем и на фронте и на бэке.
+        if (name.includes(" ")) {
+            alert("Триггер должен быть одним словом без пробелов");
+            return;
+        }
+
+        await fetch("/triggers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, weight })
+        });
+
+        document.getElementById("new-trigger-name").value = "";
+        document.getElementById("new-trigger-weight").value = "10";
+        loadTriggers();
+    }
+
+    async function deleteTrigger(name) {
+        if (!confirm(`Удалить триггер "${name}"?`)) return;
+        await fetch(`/triggers/${name}`, { method: "DELETE" });
+        loadTriggers();
+    }
+
+    async function loadLogs() {
+        const response = await fetch("/logs");
+        const logs     = await response.json();
+        const list     = document.getElementById("log-list");
+
+        if (logs.length === 0) {
+            list.innerHTML = '<p class="empty">Логов пока нет</p>';
+            return;
+        }
+
+        // Берём последние 5, новые сверху
+        const recent = [...logs].reverse().slice(0, 5);
+
+        const impColor = imp =>
+            imp === "Высокая" ? "importance-high"
+          : imp === "Средняя" ? "importance-mid"
+          : "importance-low";
+
+        list.innerHTML = recent.map(log => `
+            <div class="log-item">
+                <div class="log-top">
+                    <span class="log-author">${log.author}</span>
+                    <span class="log-date">${log.date.slice(0, 16).replace("T", " ")}</span>
+                </div>
+                <div class="log-text">${log.message}</div>
+                <div class="log-triggers">
+                    <span class="${impColor(log.importance)}">${log.importance}</span>
+                    ${log.triggers.map(t => `<span class="tag">${t}</span>`).join("")}
+                </div>
+            </div>
+        `).join("");
+    }
+</script>
+</body>
+</html>
